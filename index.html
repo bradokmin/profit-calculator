@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор скрытой прибыли и возврата клиентов</title>
+  <style>
+    :root {
+      --bg-page: #f3f5f9;
+      --bg-card: #ffffff;
+      --bg-sub: #f8fafc;
+      --bg-input: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #131c31;
+      --bg-sub: #1a253c;
+      --bg-input: #0f172a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #26334d;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      padding: 20px 16px 60px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .header-title h1 {
+      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 640px;
+    }
+
+    .theme-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow);
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--primary);
+    }
+
+    /* Presets */
+    .presets-bar {
+      margin-bottom: 24px;
+    }
+
+    .presets-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .presets-list {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card + .card {
+      margin-top: 20px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    /* Inputs Grid */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 540px) {
+      .inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 11px 38px 11px 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--primary);
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 12px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    /* Sliders */
+    .slider-group {
+      margin-bottom: 20px;
+    }
+
+    .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 12px;
+    }
+
+    .slider-label {
+      font-size: 0.93rem;
+      font-weight: 600;
+    }
+
+    .slider-val {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 3px 10px;
+      border-radius: 8px;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid var(--bg-card);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid var(--bg-card);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .slider-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    /* Results Card */
+    .results-hero {
+      background: linear-gradient(135deg, var(--primary), #1e40af);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .results-hero-label {
+      font-size: 0.85rem;
+      opacity: 0.88;
+      margin-bottom: 4px;
+    }
+
+    .results-hero-value {
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .results-hero-sub {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .results-hero-sub strong {
+      font-size: 1.08rem;
+      color: #6ee7b7;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .mini-stat {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .mini-stat span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .mini-stat strong {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    /* Before / After Chart */
+    .chart-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .chart-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .bar-row {
+      margin-bottom: 14px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 14px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.before {
+      background: #94a3b8;
+    }
+
+    .bar-fill.after {
+      background: var(--accent);
+    }
+
+    /* Breakdown pills */
+    .breakdown {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .breakdown-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .breakdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .breakdown-item span:first-child {
+      color: var(--text-muted);
+    }
+
+    .breakdown-item span:last-child {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Action Plan & Templates Section */
+    .bottom-section {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 12px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 12px;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-content h4 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .step-content p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Message Templates */
+    .template-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .template-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .template-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .template-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .copy-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .copy-btn.copied {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .template-text {
+      font-size: 0.88rem;
+      white-space: pre-line;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-title">
+      <h1>Калькулятор скрытой прибыли и возврата клиентов</h1>
+      <p>Узнайте, сколько денег бизнес теряет на спящей базе и упущенных заявках — и как забрать эту прибыль без увеличения рекламного бюджета.</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button">
+      <span id="themeIcon">🌙</span>
+      <span id="themeText">Тёмная тема</span>
+    </button>
+  </header>
+
+  <!-- Ниши -->
+  <div class="presets-bar">
+    <span class="presets-label">Быстрый выбор ниши:</span>
+    <div class="presets-list" id="presetsList">
+      <button type="button" class="preset-btn active" data-niche="beauty">💇‍♀️ Салон красоты</button>
+      <button type="button" class="preset-btn" data-niche="coffee">☕ Кофейня</button>
+      <button type="button" class="preset-btn" data-niche="school">🎓 Онлайн-школа</button>
+      <button type="button" class="preset-btn" data-niche="auto">🚗 Автосервис</button>
+    </div>
+  </div>
+
+  <!-- Основная сетка -->
+  <div class="main-grid">
+    <!-- Левая колонка: Ввод и рычаги -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="step-badge">ШАГ 1</span> Текущие показатели бизнеса</div>
+        <div class="inputs-grid">
+          <div class="field">
+            <label for="avgCheck">Средний чек</label>
+            <div class="input-wrap">
+              <input type="number" id="avgCheck" min="0" step="100" value="3200">
+              <span class="input-suffix">₽</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="activeClients">Активных клиентов в месяц</label>
+            <div class="input-wrap">
+              <input type="number" id="activeClients" min="0" step="5" value="280">
+              <span class="input-suffix">чел.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="repeatRate">Повторные покупки</label>
+            <div class="input-wrap">
+              <input type="number" id="repeatRate" min="0" max="100" step="1" value="35">
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="lostLeads">Упущенных заявок в месяц</label>
+            <div class="input-wrap">
+              <input type="number" id="lostLeads" min="0" step="5" value="65">
+              <span class="input-suffix">шт.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="step-badge">ШАГ 2</span> Рычаги роста без затрат на рекламу</div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Вернуть ушедших / спящих клиентов</span>
+            <span class="slider-val" id="valReturn">15%</span>
+          </div>
+          <input type="range" id="sliderReturn" min="0" max="50" value="15">
+          <div class="slider-hint" id="hintReturn">Расчёт от доли клиентов, которые не вернулись повторно</div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Поднять средний чек (допродажи)</span>
+            <span class="slider-val" id="valUpsell">12%</span>
+          </div>
+          <input type="range" id="sliderUpsell" min="0" max="40" value="12">
+          <div class="slider-hint">Сопутствующие товары, комбо-наборы или расширенные услуги</div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Дожать упущенные / зависшие заявки</span>
+            <span class="slider-val" id="valLeads">25%</span>
+          </div>
+          <input type="range" id="sliderLeads" min="0" max="60" value="25">
+          <div class="slider-hint">Повторное касание тем, кто спросил цену и пропал</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Правая колонка: Результаты -->
+    <div class="card">
+      <div class="card-title"><span class="step-badge">РЕЗУЛЬТАТ</span> Скрытый потенциал выручки</div>
+
+      <div class="results-hero">
+        <div class="results-hero-label">Дополнительная выручка в месяц</div>
+        <div class="results-hero-value" id="resExtraMonth">+0 ₽</div>
+        <div class="results-hero-sub">
+          <span>Дополнительная выручка за год:</span>
+          <strong id="resExtraYear">+0 ₽</strong>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="mini-stat">
+          <span>Текущая выручка / мес.</span>
+          <strong id="resCurrentMonth">0 ₽</strong>
+        </div>
+        <div class="mini-stat">
+          <span>Новая выручка / мес.</span>
+          <strong id="resNewMonth">0 ₽</strong>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">Сравнение «Было / Стало»</div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span>Было (сейчас)</span>
+            <span id="barBeforeText">0 ₽</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill before" id="barBefore" style="width: 70%;"></div>
+          </div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span>Стало (с точками роста)</span>
+            <span id="barAfterText">0 ₽</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill after" id="barAfter" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div class="breakdown-item">
+            <span>За счёт возврата спящих клиентов:</span>
+            <span id="breakReturn">+0 ₽</span>
+          </div>
+          <div class="breakdown-item">
+            <span>За счёт роста среднего чека:</span>
+            <span id="breakUpsell">+0 ₽</span>
+          </div>
+          <div class="breakdown-item">
+            <span>За счёт дожима упущенных заявок:</span>
+            <span id="breakLeads">+0 ₽</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижний блок: Практические шаги и шаблоны -->
+  <div class="bottom-section">
+    <div class="card">
+      <div class="card-title"><span class="step-badge">ПЛАН</span> 3 конкретных шага под ваши настройки</div>
+      <ul class="steps-list" id="actionSteps"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step-badge">СКРИПТЫ</span> Шаблоны для Telegram и WhatsApp</div>
+      <div id="templatesContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const NICHES = {
+    beauty: {
+      name: 'Салон красоты',
+      avgCheck: 3200,
+      activeClients: 280,
+      repeatRate: 35,
+      lostLeads: 65,
+      templates: [
+        {
+          tag: 'Возврат спящего клиента (30+ дней без визита)',
+          text: 'Здравствуйте, [Имя]! Мы заметили, что вы давно к нам не заглядывали.\nНа этой неделе у вашего мастера освободилось пару удобных окошек — закрепили за вами бонус 500 ₽ на любую процедуру до воскресенья. Подсказать свободное время?'
+        },
+        {
+          tag: 'Дожим зависшей заявки в переписке',
+          text: 'Добрый день, [Имя]! Вы недавно интересовались записью к нам. Подскажите, вопрос ещё актуален? Могу подобрать ближайшее время и прислать примеры работ мастера.'
+        }
+      ]
+    },
+    coffee: {
+      name: 'Кофейня',
+      avgCheck: 450,
+      activeClients: 1400,
+      repeatRate: 45,
+      lostLeads: 180,
+      templates: [
+        {
+          tag: 'Возврат гостя через мессенджер / карту лояльности',
+          text: 'Привет, [Имя]! Давно не виделись за утренним кофе ☕\nМы обновили сезонное меню и дарим вам любой десерт за полцены при заказе напитка до конца недели. Просто покажите это сообщение бариста!'
+        },
+        {
+          tag: 'Рост среднего чека (комбо-предложение)',
+          text: 'Доброе утро, [Имя]! Сегодня до 12:00 к любому большому капучино или латте добавляем свежий круассан всего за 99 ₽. Заглядывайте по пути!'
+        }
+      ]
+    },
+    school: {
+      name: 'Онлайн-школа',
+      avgCheck: 18500,
+      activeClients: 95,
+      repeatRate: 20,
+      lostLeads: 120,
+      templates: [
+        {
+          tag: 'Дожим заявки после вебинара / консультации',
+          text: 'Здравствуйте, [Имя]! Вы оставляли заявку на курс, но мы так и не успели пообщаться.\nСегодня последний день, когда действует спеццена и бонусный модуль в подарок. Прислать программу обучения, чтобы вы спокойно посмотрели?'
+        },
+        {
+          tag: 'Возврат выпускников на следующий продукт',
+          text: 'Привет, [Имя]! Поздравляем с прохождением базового курса! Для наших выпускников открыли закрытый набор на продвинутую ступень со скидкой 20%. Написать подробности?'
+        }
+      ]
+    },
+    auto: {
+      name: 'Автосервис',
+      avgCheck: 8900,
+      activeClients: 160,
+      repeatRate: 40,
+      lostLeads: 55,
+      templates: [
+        {
+          tag: 'Напоминание о плановом ТО / замене масла',
+          text: 'Добрый день, [Имя]! По нашей базе прошло уже около 6 месяцев с вашего прошлого визита. Самое время проверить уровень жидкостей и подвеску.\nЗапишем вас на бесплатную диагностику по 15 пунктам в удобный день?'
+        },
+        {
+          tag: 'Дожим после расчёта стоимости ремонта',
+          text: 'Здравствуйте, [Имя]! Недавно делали для вас расчёт по запчастям и работам. Поставщик подтвердил наличие деталей по старой цене до пятницы — забронировать за вами комплект?'
+        }
+      ]
+    }
+  };
+
+  let currentNiche = 'beauty';
+
+  const els = {
+    avgCheck: document.getElementById('avgCheck'),
+    activeClients: document.getElementById('activeClients'),
+    repeatRate: document.getElementById('repeatRate'),
+    lostLeads: document.getElementById('lostLeads'),
+    sliderReturn: document.getElementById('sliderReturn'),
+    sliderUpsell: document.getElementById('sliderUpsell'),
+    sliderLeads: document.getElementById('sliderLeads'),
+    valReturn: document.getElementById('valReturn'),
+    valUpsell: document.getElementById('valUpsell'),
+    valLeads: document.getElementById('valLeads'),
+    hintReturn: document.getElementById('hintReturn'),
+    resExtraMonth: document.getElementById('resExtraMonth'),
+    resExtraYear: document.getElementById('resExtraYear'),
+    resCurrentMonth: document.getElementById('resCurrentMonth'),
+    resNewMonth: document.getElementById('resNewMonth'),
+    barBefore: document.getElementById('barBefore'),
+    barAfter: document.getElementById('barAfter'),
+    barBeforeText: document.getElementById('barBeforeText'),
+    barAfterText: document.getElementById('barAfterText'),
+    breakReturn: document.getElementById('breakReturn'),
+    breakUpsell: document.getElementById('breakUpsell'),
+    breakLeads: document.getElementById('breakLeads'),
+    actionSteps: document.getElementById('actionSteps'),
+    templatesContainer: document.getElementById('templatesContainer')
+  };
+
+  function formatRub(num) {
+    return Math.round(num).toLocaleString('ru-RU') + ' ₽';
+  }
+
+  function calculate() {
+    const avgCheck = Math.max(0, Number(els.avgCheck.value) || 0);
+    const activeClients = Math.max(0, Number(els.activeClients.value) || 0);
+    const repeatRate = Math.min(100, Math.max(0, Number(els.repeatRate.value) || 0));
+    const lostLeads = Math.max(0, Number(els.lostLeads.value) || 0);
+
+    const pctReturn = Number(els.sliderReturn.value);
+    const pctUpsell = Number(els.sliderUpsell.value);
+    const pctLeads = Number(els.sliderLeads.value);
+
+    els.valReturn.textContent = pctReturn + '%';
+    els.valUpsell.textContent = pctUpsell + '%';
+    els.valLeads.textContent = pctLeads + '%';
+
+    // Текущая выручка (активные клиенты * средний чек)
+    const currentRevenue = activeClients * avgCheck;
+
+    // Ушедшие/спящие клиенты: клиенты, которые не делают повторную покупку
+    const sleepingClients = Math.round(activeClients * ((100 - repeatRate) / 100));
+    els.hintReturn.textContent = `Спящая база за месяц: ~${sleepingClients} чел. (не вернулись повторно)`;
+
+    // Новый средний чек с учётом допродаж
+    const newAvgCheck = avgCheck * (1 + pctUpsell / 100);
+
+    // 1. Прирост от допродаж по текущей базе
+    const gainUpsell = activeClients * (newAvgCheck - avgCheck);
+
+    // 2. Прирост от возврата спящих клиентов (покупают по новому среднему чеку)
+    const returnedClients = sleepingClients * (pctReturn / 100);
+    const gainReturn = returnedClients * newAvgCheck;
+
+    // 3. Прирост от дожима упущенных заявок
+    const recoveredLeads = lostLeads * (pctLeads / 100);
+    const gainLeads = recoveredLeads * newAvgCheck;
+
+    const totalExtraMonth = gainUpsell + gainReturn + gainLeads;
+    const totalExtraYear = totalExtraMonth * 12;
+    const newRevenue = currentRevenue + totalExtraMonth;
+
+    // Обновляем цифры
+    els.resExtraMonth.textContent = '+' + formatRub(totalExtraMonth);
+    els.resExtraYear.textContent = '+' + formatRub(totalExtraYear);
+    els.resCurrentMonth.textContent = formatRub(currentRevenue);
+    els.resNewMonth.textContent = formatRub(newRevenue);
+
+    els.breakReturn.textContent = '+' + formatRub(gainReturn);
+    els.breakUpsell.textContent = '+' + formatRub(gainUpsell);
+    els.breakLeads.textContent = '+' + formatRub(gainLeads);
+
+    // Обновляем график Было / Стало
+    els.barBeforeText.textContent = formatRub(currentRevenue);
+    els.barAfterText.textContent = formatRub(newRevenue);
+
+    if (newRevenue > 0) {
+      const beforePercent = Math.max(8, Math.round((currentRevenue / newRevenue) * 100));
+      els.barBefore.style.width = beforePercent + '%';
+      els.barAfter.style.width = '100%';
+    } else {
+      els.barBefore.style.width = '0%';
+      els.barAfter.style.width = '0%';
+    }
+
+    renderSteps({
+      pctReturn,
+      pctUpsell,
+      pctLeads,
+      returnedClients: Math.round(returnedClients),
+      recoveredLeads: Math.round(recoveredLeads),
+      newAvgCheck: Math.round(newAvgCheck)
+    });
+  }
+
+  function renderSteps(data) {
+    const levers = [
+      {
+        type: 'return',
+        weight: data.pctReturn,
+        title: `Реанимировать ${data.returnedClients} спящих клиентов в месяц`,
+        desc: 'Выгрузите из CRM или записей тех, кто не покупал больше 30–45 дней. Отправьте им персональное сообщение с ограниченным по времени бонусом, а не массовый спам.'
+      },
+      {
+        type: 'upsell',
+        weight: data.pctUpsell,
+        title: `Поднять средний чек до ${formatRub(data.newAvgCheck)}`,
+        desc: 'Внедрите правило «обязательного предложения» на кассе или в переписке: предлагайте сопутствующий товар или усиленную услугу за 20–30% от стоимости основного заказа.'
+      },
+      {
+        type: 'leads',
+        weight: data.pctLeads,
+        title: `Закрыть в оплату ${data.recoveredLeads} зависших заявок`,
+        desc: 'Настройте правило 2 касаний: если клиент спросил цену и замолчал, напишите ему через 24 часа с пользой (кейс, отзыв или помощь с выбором), а через 3 дня — с дедлайном.'
+      }
+    ];
+
+    // Сортируем шаги по приоритету выбранных ползунков
+    levers.sort((a, b) => b.weight - a.weight);
+
+    els.actionSteps.innerHTML = levers.map((step, idx) => `
+      <li class="step-item">
+        <div class="step-num">${idx + 1}</div>
+        <div class="step-content">
+          <h4>${step.title}</h4>
+          <p>${step.desc}</p>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  function renderTemplates(nicheKey) {
+    const templates = NICHES[nicheKey].templates;
+    els.templatesContainer.innerHTML = templates.map((tpl, idx) => `
+      <div class="template-card">
+        <div class="template-top">
+          <span class="template-tag">${tpl.tag}</span>
+          <button type="button" class="copy-btn" data-idx="${idx}">Скопировать</button>
+        </div>
+        <div class="template-text" id="tplText_${idx}">${tpl.text}</div>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = document.getElementById('tplText_' + btn.dataset.idx).textContent;
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Скопировано ✓';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Скопировать';
+            btn.classList.remove('copied');
+          }, 1800);
+        });
+      });
+    });
+  }
+
+  // Переключение ниш
+  document.getElementById('presetsList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-btn');
+    if (!btn) return;
+
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    currentNiche = btn.dataset.niche;
+    const preset = NICHES[currentNiche];
+
+    els.avgCheck.value = preset.avgCheck;
+    els.activeClients.value = preset.activeClients;
+    els.repeatRate.value = preset.repeatRate;
+    els.lostLeads.value = preset.lostLeads;
+
+    renderTemplates(currentNiche);
+    calculate();
+  });
+
+  // Слушатели инпутов и ползунков
+  [
+    els.avgCheck,
+    els.activeClients,
+    els.repeatRate,
+    els.lostLeads,
+    els.sliderReturn,
+    els.sliderUpsell,
+    els.sliderLeads
+  ].forEach(el => el.addEventListener('input', calculate));
+
+  // Переключатель темы
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeText = document.getElementById('themeText');
+
+  themeToggle.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      document.documentElement.removeAttribute('data-theme');
+      themeIcon.textContent = '🌙';
+      themeText.textContent = 'Тёмная тема';
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      themeIcon.textContent = '☀️';
+      themeText.textContent = 'Светлая тема';
+    }
+  });
+
+  // Первый запуск
+  renderTemplates(currentNiche);
+  calculate();
+</script>
+</body>
+</html>
